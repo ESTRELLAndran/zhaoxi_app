@@ -1610,7 +1610,7 @@
   // ---------- 主题 ----------
 
   const darkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-  const THEME_META = { light: '#F5F1E8', dark: '#161511' };
+  const THEME_META = { light: '#F6F7F9', dark: '#16181D' };
 
   function resolveTheme(pref) {
     if (pref === 'dark' || pref === 'light') return pref;
@@ -1712,10 +1712,10 @@
   function renderNav() {
     if (state.subpage || !state.onboarded) { navRoot.innerHTML = ''; return; }
     const items = [
-      { tab: 'today', label: '今天', icon: 'sun' },
-      { tab: 'calendar', label: '日历', icon: 'calendar' },
-      { tab: 'checkin', label: '打卡', icon: 'check-square' },
-      { tab: 'me', label: '我的', icon: 'user' },
+      { tab: 'today', label: '今天', icon: 'home-zx' },
+      { tab: 'calendar', label: '日历', icon: 'cal-zx' },
+      { tab: 'checkin', label: '打卡', icon: 'check-circle-zx' },
+      { tab: 'me', label: '我的', icon: 'smile-zx' },
     ];
     navRoot.innerHTML = `<nav class="bottom-nav" aria-label="主导航">${items.map((it) => {
       const active = state.tab === it.tab;
@@ -1735,9 +1735,15 @@
     if (!item) return '';
     const ev = item.event;
     const done = isDoneEvent(ev);
+    const meta = typeMeta(item.type);
+    const ico = zxTaskIcon(item.type, ev.title);
+    const tone = (item.type === 'deadline' || item.type === 'exam') ? 'is-orange' : (item.type === 'course' || item.type === 'project') ? 'is-blue' : 'is-neutral';
     return `<button type="button" class="agenda-row ${done ? 'is-done' : ''}" data-action="open-event" data-id="${esc(ev.id)}">
-      <span class="agenda-time ${item.allDay ? 'is-all-day' : ''}"><b>${esc(item.timeMain)}</b>${item.timeSub ? `<small>${esc(item.timeSub)}</small>` : ''}</span>
-      <span class="agenda-body"><span class="row-title">${esc(ev.title)}</span><span class="row-sub"><span class="type-dot ${item.type}"></span><span class="row-sub-text">${esc(item.sub)}</span></span></span>
+      <span class="zx-row-ico ${tone}">${ic(ico)}</span>
+      <span class="agenda-body">
+        <span class="agenda-title-line"><span class="row-title">${esc(ev.title)}</span><span class="zx-type-chip type-${item.type}">${esc(meta.short)}</span></span>
+        <span class="row-sub">${ic('clock-zx', 'zx-meta-ic')}<span class="agenda-time-txt">${esc(item.timeMain)}${item.timeSub ? '–' + esc(item.timeSub) : ''}</span>${item.sub ? `<span class="zx-dot-sep"></span><span class="row-sub-text">${esc(item.sub)}</span>` : ''}</span>
+      </span>
       ${ic('chevron-right', 'chev')}
     </button>`;
   }
@@ -1836,6 +1842,190 @@
     </button>`;
   }
 
+  // 今天页纯视觉辅助：按任务类型/关键词匹配极简线条图标
+  function zxTaskIcon(type, title) {
+    const t = String(title || '');
+    if (/早睡|睡觉|入睡|睡眠|午休/.test(t)) return 'moon-zx';
+    if (/单词|背词|词汇|四级|六级|雅思|托福/.test(t)) return 'vocab-zx';
+    if (/健身|运动|跑步|晨跑|锻炼|游泳|球/.test(t)) return 'dumbbell-zx';
+    if (/实验报告|报告|论文|作文|作业|稿|提交/.test(t)) return 'report-zx';
+    if (/读书|阅读|看书|书单|页/.test(t)) return 'book-zx';
+    if (type === 'exam') return 'exam-zx';
+    if (type === 'course') return 'course-zx';
+    if (type === 'deadline') return 'hourglass-zx';
+    if (type === 'project') return 'report-zx';
+    return 'task-zx';
+  }
+
+  const ZX_ICON_MAP = {
+    book: 'book-zx',
+    'book-open': 'book-zx',
+    repeat: 'repeat-zx',
+    activity: 'dumbbell-zx',
+    pen: 'pen-zx',
+    code: 'code-zx',
+    heart: 'heart-zx',
+    leaf: 'leaf-zx',
+    flame: 'flame-zx',
+    award: 'award-zx',
+    trophy: 'trophy-zx',
+    moon: 'moon-zx',
+    sun: 'sun-zx',
+    bell: 'bell-zx',
+    clock: 'clock-zx',
+    pin: 'pin-zx',
+    calendar: 'cal-zx',
+    database: 'db-zx',
+    trash: 'trash-zx',
+    pause: 'pause-zx',
+    play: 'play-zx',
+    undo: 'undo-zx',
+    refresh: 'refresh-zx',
+  };
+  function zxLegacyIcon(id) { return ZX_ICON_MAP[id] || id || 'task-zx'; }
+
+  function zxHabitIcon(habit) {
+    const name = String(habit && habit.name || '');
+    if (/早睡|睡/.test(name)) return 'moon-zx';
+    if (/单词|背词|词汇|英语/.test(name)) return 'vocab-zx';
+    if (/运动|健身|跑|锻炼/.test(name)) return 'dumbbell-zx';
+    if (/阅读|读书|页/.test(name)) return 'book-zx';
+    if (/复习|学习/.test(name)) return 'course-zx';
+    return zxLegacyIcon(habit && habit.icon);
+  }
+
+  function zxZhCount(n) {
+    const map = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+    return n >= 0 && n <= 10 ? map[n] : String(n);
+  }
+
+  function zxHabitSub(habit) {
+    const name = String(habit.name || '');
+    const mMin = name.match(/(\d+\s*分钟|\d+\s*小时)/);
+    if (mMin) return mMin[1].replace(/\s+/g, '');
+    const mPage = name.match(/(\d+\s*页)/);
+    if (mPage) return mPage[1].replace(/\s+/g, '');
+    const mWord = name.match(/(\d+\s*个单词|\d+\s*词)/);
+    if (mWord) return mWord[1].replace(/\s+/g, '');
+    const mTime = name.match(/(\d{1,2}:\d{2}\s*前?)/);
+    if (mTime) return mTime[1].replace(/\s+/g, '');
+    if (habit.frequency === 'weekly') return `每周 ${habit.weeklyTarget} 次`;
+    return '每天';
+  }
+
+  function zxDeadlineProgress(ev) {
+    const dueMs = dateTimeFrom(ev.date, ev.time || '23:59').getTime();
+    const diffHours = (dueMs - Date.now()) / 3600000;
+    if (diffHours <= 0) return 100;
+    if (diffHours >= 168) return 14;
+    return Math.round(Math.min(96, Math.max(16, (1 - diffHours / 168) * 100)));
+  }
+
+  function renderTodayHabitTile(habit) {
+    const done = habit.checkins.has(TODAY);
+    const paused = isPausedOn(habit, TODAY);
+    const weekly = habit.frequency === 'weekly';
+    const wi = weekly ? weeklyWeekInfo(habit, CURRENT_WEEK) : null;
+    const settled = !paused && wi && (wi.achieved || wi.protected) && !done;
+    let dots = '';
+    if (weekly) {
+      for (let i = 0; i < habit.weeklyTarget; i++) {
+        dots += `<span class="td-dot ${i < wi.done ? 'on' : ''}"></span>`;
+      }
+      dots = dots.slice(0);
+    } else {
+      for (let k = 4; k >= 0; k--) {
+        const iso = addDays(TODAY, -k);
+        const hit = habit.checkins.has(iso);
+        dots += `<span class="td-dot ${hit ? 'on' : ''} ${iso === TODAY ? 'is-today' : ''}"></span>`;
+      }
+    }
+    const score = weekly ? `${wi.done}/${habit.weeklyTarget}` : `${currentDailyStreak(habit)}天`;
+    const shortName = habit.name.replace(/\s*\d+\s*(分钟|小时|页|个单词|词)$/, '').trim() || habit.name;
+    const iconName = zxHabitIcon(habit);
+    return `<div class="td-habit-card ${done ? 'is-done' : ''} ${settled ? 'is-settled' : ''}">
+      <button type="button" class="td-habit-top" data-action="open-habit" data-id="${esc(habit.id)}" aria-label="查看习惯：${esc(habit.name)}">
+        <span class="td-habit-ico">${ic(iconName)}</span>
+        <span class="td-habit-name">${esc(shortName)}</span>
+        <span class="td-habit-sub">${esc(zxHabitSub(habit))}</span>
+      </button>
+      <div class="td-habit-foot">
+        <span class="td-habit-dots" aria-hidden="true">${dots}</span>
+        <span class="td-habit-score">${esc(score)}</span>
+        <button type="button" class="td-mini-check ${done ? 'checked' : ''} ${settled ? 'week-done' : ''} ${state.justChecked === habit.id ? 'just' : ''}" data-action="toggle-check" data-habit="${esc(habit.id)}" ${settled ? 'disabled' : ''} aria-label="${done ? '取消打卡' : '打卡'}：${esc(habit.name)}" aria-pressed="${done}">${ic('check')}</button>
+      </div>
+    </div>`;
+  }
+
+  function renderTodayTaskCard(item) {
+    const ev = item.event;
+    const iconName = zxTaskIcon(item.type, ev.title);
+    const metaParts = [];
+    if (item.timeMain) {
+      metaParts.push(`<span class="td-meta-item">${ic('clock-zx')}${esc(item.timeSub && !item.allDay && item.timeSub !== '开始' && item.timeSub !== '截止' ? `${item.timeMain}–${item.timeSub}` : item.timeMain)}</span>`);
+    }
+    if (ev.location) {
+      metaParts.push(`<span class="td-meta-item">${ic('pin-zx')}${esc(ev.location)}</span>`);
+    } else if (item.type === 'course') {
+      metaParts.push('<span class="td-meta-item">课程</span>');
+    } else if (item.type === 'schedule') {
+      metaParts.push('<span class="td-meta-item">日程</span>');
+    }
+    return `<div class="td-card is-${item.type}">
+      <button type="button" class="td-card-main" data-action="open-event" data-id="${esc(ev.id)}">
+        <span class="td-card-ico is-${item.type}">${ic(iconName)}</span>
+        <span class="td-card-body">
+          <span class="td-card-title">${esc(ev.title)}</span>
+          <span class="td-card-meta">${metaParts.join('')}</span>
+        </span>
+      </button>
+      ${ic('chevron-right', 'td-card-chev')}
+    </div>`;
+  }
+
+  function renderTodayDeadlineCard(ev, isOverdue = false) {
+    const info = deadlineInfo(dateTimeFrom(ev.date, ev.time || '23:59'));
+    const iconName = zxTaskIcon('deadline', ev.title);
+    const pct = zxDeadlineProgress(ev);
+    const badgeText = isOverdue ? info.pill : '待提交！';
+    return `<div class="td-card is-deadline ${isOverdue ? 'is-overdue' : ''}">
+      <button type="button" class="td-card-main" data-action="open-event" data-id="${esc(ev.id)}">
+        <span class="td-card-ico is-deadline">${ic(iconName)}</span>
+        <span class="td-card-body">
+          <span class="td-card-title-row">
+            <span class="td-card-title">${esc(ev.title)}</span>
+            <span class="td-badge ${isOverdue ? 'is-danger' : 'is-orange'}">${esc(badgeText)}</span>
+          </span>
+          <span class="td-card-meta"><span class="td-meta-item">${ic('clock-zx')}${esc(fmtDueLabel(ev.date, ev.time || '23:59'))}</span></span>
+          <span class="td-thin-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
+        </span>
+      </button>
+      <button type="button" class="td-done-btn" data-action="toggle-done" data-id="${esc(ev.id)}" aria-label="完成：${esc(ev.title)}">完成</button>
+    </div>`;
+  }
+
+  function renderTodayProjectCard(ev) {
+    const p = projectProgress(ev);
+    const overdueDays = Math.max(1, dayNum(TODAY) - dayNum(ev.end));
+    const overdue = ev.end < TODAY;
+    const iconName = zxTaskIcon('project', ev.title);
+    const footText = overdue ? `已逾期 ${overdueDays} 天` : (p.remaining === 0 ? '今天截止' : `剩 ${p.remaining} 天 · 第 ${p.dayX}/${p.total} 天`);
+    return `<div class="td-card is-project ${overdue ? 'is-overdue' : ''}">
+      <button type="button" class="td-card-main" data-action="open-event" data-id="${esc(ev.id)}">
+        <span class="td-card-ico is-project">${ic(iconName)}</span>
+        <span class="td-card-body">
+          <span class="td-card-title-row">
+            <span class="td-card-title">${esc(ev.title)}</span>
+            ${overdue ? `<span class="td-badge is-danger">逾期 ${overdueDays} 天</span>` : `<span class="td-badge is-blue">${p.pct}%</span>`}
+          </span>
+          <span class="td-card-meta"><span class="td-meta-item">${ic('clock-zx')}${esc(footText)}</span></span>
+          <span class="td-thin-bar is-blue" aria-hidden="true"><i style="width:${p.pct}%"></i></span>
+        </span>
+      </button>
+      <button type="button" class="td-done-btn is-soft" data-action="toggle-done" data-id="${esc(ev.id)}" aria-label="完成：${esc(ev.title)}">完成</button>
+    </div>`;
+  }
+
   function renderToday() {
     const exam = nextExam();
     const scheduleItems = agendaItemsForDate(TODAY).filter((it) => it.type === 'course' || it.type === 'schedule');
@@ -1850,81 +2040,171 @@
     const completed = completedEvents();
     const due = dueHabitsToday();
     const perfect = perfectTodayState();
-    const pausedCount = state.habits.filter((h) => isPausedOn(h, TODAY)).length;
     const doneCount = due.filter((h) => h.checkins.has(TODAY)).length;
-    const quickMeta = due.length ? `${doneCount} / ${due.length}` : (perfect.perfect ? '已达标' : '0 / 0');
-    const weeklySettled = state.habits.filter((h) => {
-      if (h.frequency !== 'weekly' || isPausedOn(h, TODAY)) return false;
-      const wi = weeklyWeekInfo(h, CURRENT_WEEK);
-      return wi.achieved || wi.protected;
-    }).length;
-    const overdueCount = overdueDl.length + overduePrj.length;
-    const habitNoteParts = [];
-    if (pausedCount) habitNoteParts.push(`${pausedCount} 项已暂停`);
-    if (weeklySettled) habitNoteParts.push(`${weeklySettled} 项本周已达标`);
-    const noDueText = state.habits.length === 0
-      ? '还没有需要打卡的习惯。'
-      : pausedCount === state.habits.length
-        ? '习惯都已暂停，暂时不用打卡。'
-        : perfect.perfect
-          ? '今天的打卡目标已达成，剩下的时间自由安排。'
-          : '今天没有待打卡项，本周目标都已安排妥当。';
+    const totalCount = due.length || (perfect.perfect ? 1 : 0);
+    const displayDone = due.length ? doneCount : (perfect.perfect ? 1 : 0);
+    const ringPct = totalCount ? Math.round((displayDone / totalCount) * 100) : 0;
+    const RING_R_TD = 26;
+    const RING_C_TD = 2 * Math.PI * RING_R_TD;
+    const ringOffset = RING_C_TD * (1 - ringPct / 100);
 
-    return `<div class="page">
-      <header class="page-head">
-        <div><p class="eyebrow">${fmtYMD(TODAY)} · ${WEEKDAYS_FULL[weekdayISO(TODAY)]}</p><h1 class="page-title">今天</h1></div>
-        <button type="button" class="add-btn" data-action="new-event" aria-label="新建安排">${ic('plus')}<span>新建</span></button>
+    // 真实今日件数文案（课程+日程）
+    const thingCount = scheduleItems.length;
+    const greetingText = thingCount > 0
+      ? `今天有${zxZhCount(thingCount)}件事，慢慢来`
+      : '今天没有固定安排，慢慢来';
+
+    // 真实摘要行：没有截止/考试时自动省略对应段
+    const summaryParts = [`今日 ${thingCount} 件事`];
+    if (upcomingDl.length > 0) summaryParts.push(`${upcomingDl.length} 个截止`);
+    if (exam) {
+      const diff = dayNum(exam.date) - dayNum(TODAY);
+      summaryParts.push(diff === 0 ? '今天有考试' : `考试还有 ${diff} 天`);
+    }
+
+    // 铃铛右上橙色提示点（错过提醒 / 有临近截止 / 有未完成通知）
+    const hasBellDot = missed.length > 0 || overdueDl.length > 0 || upcomingDl.some((e) => dayNum(e.date) - dayNum(TODAY) <= 1);
+
+    // 今日习惯三卡横排（取真实习惯列表前 3 个，未暂停优先）
+    const habitOrdered = [...state.habits].sort((a, b) => Number(isPausedOn(a, TODAY)) - Number(isPausedOn(b, TODAY)));
+    const habitPreview = habitOrdered.slice(0, 3);
+
+    // 任务流卡片（已逾期 -> 今日安排 -> 临近截止 -> 进行中）
+    const overdueCards = [
+      ...overdueDl.map((ev) => renderTodayDeadlineCard(ev, true)),
+      ...overduePrj.map((ev) => renderTodayProjectCard(ev)),
+    ].join('');
+    const mainTaskCards = [
+      ...scheduleItems.map(renderTodayTaskCard),
+      ...upcomingDl.map((ev) => renderTodayDeadlineCard(ev, false)),
+      ...activeProjects.map(renderTodayProjectCard),
+    ].join('');
+
+    return `<div class="page td-page">
+      <header class="td-topbar">
+        <div class="td-brand">
+          <div class="td-wordmark">
+            <span>朝</span><span class="td-xi">夕<i class="td-sun-dot" aria-hidden="true"></i></span>
+          </div>
+          <span class="td-brand-sub">ZHAOXI · 日程打卡</span>
+        </div>
+        <button type="button" class="td-bell-btn" data-action="open-settings" aria-label="提醒设置">
+          ${ic('bell-zx')}
+          ${hasBellDot ? '<span class="td-bell-dot" aria-hidden="true"></span>' : ''}
+        </button>
       </header>
 
-      ${renderExamHero(exam)}
+      <section class="td-hero">
+        <div class="td-hero-left">
+          <h1 class="td-date">${TODAY_MONTH}月${TODAY_DAY}日 <span>${WEEKDAYS_FULL[weekdayISO(TODAY)]}</span></h1>
+          <span class="td-date-bar" aria-hidden="true"></span>
+          <p class="td-greeting">${esc(greetingText)}</p>
+        </div>
+        <button type="button" class="td-ring-card" data-action="nav" data-tab="checkin" aria-label="今日进度 ${displayDone}/${totalCount}，去打卡">
+          <span class="td-ring-wrap">
+            <svg class="td-ring" viewBox="0 0 64 64" aria-hidden="true">
+              <circle class="td-ring-track" cx="32" cy="32" r="${RING_R_TD}"/>
+              <circle class="td-ring-fill" cx="32" cy="32" r="${RING_R_TD}" stroke-dasharray="${RING_C_TD.toFixed(2)}" stroke-dashoffset="${ringOffset.toFixed(2)}"/>
+            </svg>
+            <span class="td-ring-num"><b>${displayDone}</b>/${totalCount}</span>
+          </span>
+          <span class="td-ring-label">今日进度</span>
+        </button>
+      </section>
 
-      ${missed.length ? `<section class="section">
-        <div class="section-head"><h2>错过的提醒</h2><span class="section-meta">${missed.length} 条</span><button type="button" class="section-link" data-action="dismiss-missed">全部收起</button></div>
-        <div class="card list-card missed-list">${missed.map(renderMissedRow).join('')}</div>
+      <div class="td-info-row">
+        <!-- 天气占位：本期不请求定位与天气 API，后期可接入 navigator.geolocation + 免费天气接口 -->
+        <button type="button" class="td-weather-pill" data-action="weather-notice" aria-label="天气未开启，轻点了解">
+          ${ic('sun-zx')}
+          <span>天气未开启</span>
+        </button>
+        <p class="td-summary">${esc(summaryParts.join(' · '))}</p>
+      </div>
+
+      ${missed.length ? `<section class="td-section">
+        <div class="td-sec-head">
+          <h2>错过的提醒</h2>
+          <button type="button" class="td-sec-link" data-action="dismiss-missed">全部收起</button>
+        </div>
+        <div class="td-task-list">
+          ${missed.map((item) => `<button type="button" class="td-card is-missed" data-action="open-missed" data-key="${esc(item.key)}" data-id="${esc(item.eventId || '')}">
+            <span class="td-card-ico is-deadline">${ic('bell-zx')}</span>
+            <span class="td-card-body">
+              <span class="td-card-title">${esc(item.title)}</span>
+              <span class="td-card-meta">${esc(item.body)}</span>
+            </span>
+            ${ic('chevron-right', 'td-card-chev')}
+          </button>`).join('')}
+        </div>
       </section>` : ''}
 
-      ${overdueCount ? `<section class="section">
-        ${sectionHead('已逾期', `${overdueCount} 项`)}
-        ${overdueDl.length ? `<div class="card list-card">${overdueDl.map(renderDeadlineRow).join('')}</div>` : ''}
-        ${overduePrj.length ? `<div class="overdue-projects">${overduePrj.map(renderProjectCard).join('')}</div>` : ''}
+      ${overdueCards ? `<section class="td-section">
+        <div class="td-sec-head"><h2>待处理逾期</h2><span class="td-sec-count">${overdueDl.length + overduePrj.length} 项</span></div>
+        <div class="td-task-list">${overdueCards}</div>
       </section>` : ''}
 
-      <section class="section">
-        ${sectionHead('临近截止', upcomingDl.length ? `${upcomingDl.length} 项` : '')}
-        ${upcomingDl.length ? `<div class="card list-card">${upcomingDl.map(renderDeadlineRow).join('')}</div>` : '<div class="empty-card">没有即将到来的截止任务。</div>'}
+      <section class="td-section">
+        <div class="td-sec-head">
+          <h2>今日任务</h2>
+          ${(scheduleItems.length + upcomingDl.length + activeProjects.length) ? `<span class="td-sec-count">${scheduleItems.length + upcomingDl.length + activeProjects.length} 项</span>` : ''}
+        </div>
+        ${mainTaskCards
+          ? `<div class="td-task-list">${mainTaskCards}</div>`
+          : '<div class="td-empty">今天还没有安排任务，点下方 + 记一笔吧。</div>'}
       </section>
 
-      <section class="section">
-        ${sectionHead('今日安排', scheduleItems.length ? `${scheduleItems.length} 项` : '')}
-        ${scheduleItems.length ? `<div class="card list-card">${scheduleItems.map(renderAgendaRow).join('')}</div>` : '<div class="empty-card">今天没有日程安排，留一点空白给自己。</div>'}
+      <section class="td-section">
+        <div class="td-sec-head">
+          <h2>今日习惯</h2>
+          <button type="button" class="td-sec-link" data-action="nav" data-tab="checkin">查看全部</button>
+        </div>
+        ${habitPreview.length
+          ? `<div class="td-habit-grid">${habitPreview.map(renderTodayHabitTile).join('')}</div>`
+          : `<div class="td-empty">还没有习惯，去「打卡」添加第一个小坚持吧。</div>`}
       </section>
 
-      <section class="section">
-        ${sectionHead('进行中', activeProjects.length ? `${activeProjects.length} 项` : '')}
-        ${activeProjects.length ? activeProjects.map(renderProjectCard).join('') : '<div class="empty-card">没有进行中的持续任务。</div>'}
-      </section>
-
-      ${completed.length ? `<section class="section">
-        ${sectionHead('已完成', `${completed.length} 项`)}
-        <div class="card list-card">${completed.map(renderCompletedRow).join('')}</div>
+      ${completed.length ? `<section class="td-section td-section-done">
+        <div class="td-sec-head"><h2>已完成</h2><span class="td-sec-count">${completed.length} 项</span></div>
+        <div class="td-task-list">
+          ${completed.map((ev) => `<button type="button" class="td-card is-done" data-action="open-event" data-id="${esc(ev.id)}">
+            <span class="td-card-ico is-done">${ic('check-circle-zx')}</span>
+            <span class="td-card-body">
+              <span class="td-card-title">${esc(ev.title)}</span>
+              <span class="td-card-meta">${esc(fmtDoneAt(ev.doneAt))}</span>
+            </span>
+          </button>`).join('')}
+        </div>
       </section>` : ''}
 
-      <section class="section">
-        <div class="section-head"><h2>今日打卡</h2><span class="section-meta">${quickMeta}</span><button type="button" class="section-link" data-action="nav" data-tab="checkin">去打卡</button></div>
-        ${due.length
-          ? `<div class="card list-card">${due.map(renderQuickRow).join('')}${habitNoteParts.length ? `<p class="quick-paused-note">另有 ${habitNoteParts.join('、')}，不计入今日应完成项。</p>` : ''}</div>`
-          : `<div class="empty-card">${noDueText}${state.habits.length === 0 ? `<button type="button" class="btn btn-soft btn-sm" data-action="new-habit">${ic('plus')} 新建习惯</button>` : ''}</div>`}
-      </section>
+      <div class="td-composer" role="group" aria-label="快速记一笔">
+        <input id="td-quick-input" type="text" class="td-composer-input" maxlength="80" placeholder="记一笔，今天想完成什么…" autocomplete="off" aria-label="记一笔">
+        <button type="button" class="td-fab" data-action="quick-note-add" aria-label="新建安排">${ic('plus')}</button>
+      </div>
     </div>`;
   }
 
   // ---------- 日历 ----------
 
   function renderCalendar() {
-    return `<div class="page">
-      <header class="page-head">
-        <div><p class="eyebrow">月历与课表</p><h1 class="page-title">日历</h1></div>
-        <button type="button" class="add-btn" data-action="new-event" aria-label="新建安排">${ic('plus')}<span>新建</span></button>
+    const year = state.calMonth.year;
+    const month = state.calMonth.month;
+    const monthPrefix = `${year}-${pad2(month + 1)}`;
+    const monthEventCount = state.events.filter((e) => {
+      if (e.type === 'course') return true;
+      if (e.type === 'project') return (e.start || '').slice(0, 7) <= monthPrefix && (e.end || '').slice(0, 7) >= monthPrefix;
+      return (e.date || '').slice(0, 7) === monthPrefix;
+    }).length;
+    const summary = state.calendarMode === 'timetable'
+      ? `第 ${Math.min(TOTAL_WEEKS, Math.max(1, state.timetableWeek || CURRENT_WEEK))} 周 · 按起止周与单双周筛选`
+      : `${year}年${month + 1}月 · 第 ${CURRENT_WEEK} 周 · 本月 ${monthEventCount} 项安排`;
+    return `<div class="page zx-page">
+      <header class="zx-page-head">
+        <div class="zx-page-head-main">
+          <h1 class="zx-title">日历</h1>
+          <span class="zx-underline" aria-hidden="true"></span>
+          <p class="zx-sub">${esc(summary)}</p>
+        </div>
+        <button type="button" class="add-btn zx-add-btn" data-action="new-event" aria-label="新建安排">${ic('plus')}<span>新建</span></button>
       </header>
       <div class="seg cal-seg" role="group" aria-label="日历视图">
         <button type="button" class="${state.calendarMode === 'month' ? 'active' : ''}" data-action="cal-mode" data-mode="month" aria-pressed="${state.calendarMode === 'month'}">月历</button>
@@ -1967,28 +2247,30 @@
       const onDay = state.habits.filter((h) => h.createdAt <= selected && !isPausedOn(h, selected));
       if (onDay.length) {
         const doneHabits = onDay.filter((h) => h.checkins.has(selected));
-        const names = doneHabits.length ? doneHabits.map((h) => h.name).join('、') : '当天没有打卡记录。';
+        const names = doneHabits.length ? doneHabits.map((h) => h.name).join('、') : '这天先放空，没有打卡记录。';
         dayCheckin = `<div class="day-checkin">
-          <span class="dc-ico">${ic('check')}</span>
+          <span class="dc-ico">${ic('check-circle-zx')}</span>
           <span class="dc-main"><p class="dc-title">${isToday ? '今日打卡' : '当日打卡'}</p><p class="dc-names">${esc(names)}</p></span>
           <span class="dc-count">${doneHabits.length} / ${onDay.length}</span>
         </div>`;
       }
     }
 
-    return `<div class="cal-toolbar">
-        <h2>${year}年${month + 1}月</h2>
-        <button type="button" class="today-chip" data-action="cal-today">回到今天</button>
-        <button type="button" class="icon-btn ghost sm" data-action="cal-prev" aria-label="上个月">${ic('chevron-left')}</button>
-        <button type="button" class="icon-btn ghost sm" data-action="cal-next" aria-label="下个月">${ic('chevron-right')}</button>
+    return `<div class="zx-cal-card">
+        <div class="cal-toolbar">
+          <h2>${year}年${month + 1}月</h2>
+          <button type="button" class="today-chip" data-action="cal-today">回到今天</button>
+          <button type="button" class="icon-btn ghost sm" data-action="cal-prev" aria-label="上个月">${ic('chevron-left')}</button>
+          <button type="button" class="icon-btn ghost sm" data-action="cal-next" aria-label="下个月">${ic('chevron-right')}</button>
+        </div>
+        <div class="cal-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+        <div class="cal-grid">${cells}</div>
       </div>
-      <div class="cal-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
-      <div class="cal-grid">${cells}</div>
       <section class="day-section">
-        <div class="day-head"><h2>${esc(dayLabel)}</h2><span class="day-week">${WEEKDAYS[weekdayISO(selected)]}${dayCats.length ? ' · ' + dayCats.map((c) => typeMeta(c).short).join(' / ') : ''}</span>${isToday ? '<span class="pill pill-soft">今天</span>' : ''}</div>
+        <div class="day-head"><h2>${esc(dayLabel)}</h2><span class="day-week">${WEEKDAYS[weekdayISO(selected)]}${dayCats.length ? ' · ' + dayCats.map((c) => typeMeta(c).short).join(' / ') : ''}</span>${isToday ? '<span class="pill pill-orange-soft">今天</span>' : ''}</div>
         ${dayItems.length
-          ? `<div class="card list-card">${dayItems.map(renderAgendaRow).join('')}</div>`
-          : `<div class="empty-card">这一天没有安排。<button type="button" class="btn btn-soft btn-sm" data-action="new-event" data-date="${selected}">${ic('plus')} 添加安排</button></div>`}
+          ? `<div class="zx-list-stack">${dayItems.map(renderAgendaRow).join('')}</div>`
+          : `<div class="empty-card">这一天暂时没有安排，留点呼吸空间。<button type="button" class="btn btn-soft btn-sm" data-action="new-event" data-date="${selected}">${ic('plus')} 添加安排</button></div>`}
         ${dayCheckin}
       </section>`;
   }
@@ -2038,11 +2320,14 @@
 
     let weekend = '';
     if (weekendCourses.length) {
-      weekend = `<div class="tt-weekend"><p class="tt-weekend-title">周末课程</p><div class="card list-card">${weekendCourses.map((c) => {
-        const [st, en] = courseTimes(c);
+      weekend = `<div class="tt-weekend"><p class="tt-weekend-title">周末课程</p><div class="zx-list-stack">${weekendCourses.map((c) => {
+        const [st] = courseTimes(c);
         return `<button type="button" class="agenda-row" data-action="open-event" data-id="${esc(c.id)}">
-          <span class="agenda-time"><b>${esc(weekdayLabel(c.weekday))}</b><small>${esc(st)}</small></span>
-          <span class="agenda-body"><span class="row-title">${esc(c.title)}</span><span class="row-sub"><span class="type-dot course"></span><span class="row-sub-text">${esc([c.location, periodLabel(c), PARITY_LABELS[c.parity]].filter(Boolean).join(' · '))}</span></span></span>
+          <span class="zx-row-ico is-blue">${ic('course-zx')}</span>
+          <span class="agenda-body">
+            <span class="agenda-title-line"><span class="row-title">${esc(c.title)}</span><span class="zx-type-chip type-course">课程</span></span>
+            <span class="row-sub">${ic('clock-zx', 'zx-meta-ic')}<span>${esc(weekdayLabel(c.weekday))} ${esc(st)}</span><span class="zx-dot-sep"></span><span class="row-sub-text">${esc([c.location, periodLabel(c), PARITY_LABELS[c.parity]].filter(Boolean).join(' · '))}</span></span>
+          </span>
           ${ic('chevron-right', 'chev')}
         </button>`;
       }).join('')}</div></div>`;
@@ -2056,16 +2341,15 @@
           <button type="button" class="icon-btn ghost sm" data-action="week-next" aria-label="下一周" ${week >= TOTAL_WEEKS ? 'disabled' : ''}>${ic('chevron-right')}</button>
         </div>
       </div>
-      <p class="tt-note">第 1–18 周 · 已按起止周与单双周筛选。点击课程查看详情。</p>
+      <p class="tt-note">第 1–18 周 · 点击任意课程卡片查看详情或修改。</p>
       ${grid}
-      ${weekCourses.length === 0 ? '<div class="empty-card" style="margin-top:10px">这一周没有课程。</div>' : ''}
+      ${weekCourses.length === 0 ? '<div class="empty-card" style="margin-top:12px">这一周没有课程，好好安排自己的时间。</div>' : ''}
       ${weekend}`;
   }
 
   // ---------- 打卡 ----------
 
   function habitDotsHTML(habit) {
-    const paused = isPausedOn(habit, TODAY);
     if (habit.frequency === 'weekly') {
       const mon = TODAY_WEEK_MONDAY;
       const dots = [];
@@ -2078,7 +2362,7 @@
         else if (isPausedOn(habit, iso)) { cls += ' paused'; stateText = '暂停'; }
         else if (habit.checkins.has(iso)) { cls += ' done'; stateText = '已打卡'; }
         else if (iso === TODAY) { stateText = '今天'; }
-        else { cls += ' open'; stateText = '未打卡'; }
+        else { cls += ' open'; stateText = '未记录'; }
         if (iso === TODAY) cls += ' today';
         dots.push(`<span class="${cls}" title="${fmtMD(iso)} · ${stateText}"></span>`);
       }
@@ -2093,7 +2377,7 @@
       else if (isPausedOn(habit, iso)) { cls += ' paused'; stateText = '暂停'; }
       else if (habit.checkins.has(iso)) { cls += ' done'; stateText = '已打卡'; }
       else if (iso === TODAY) { stateText = '今天'; }
-      else { cls += ' miss'; stateText = '漏卡'; }
+      else { cls += ' miss'; stateText = '未记录'; }
       if (iso === TODAY) cls += ' today';
       dots.push(`<span class="${cls}" title="${fmtMD(iso)} · ${stateText}"></span>`);
     }
@@ -2111,10 +2395,11 @@
       meta = '<span class="pill pill-muted">已暂停</span><span class="meta-sep"></span><span>连续记录保留</span>';
     } else if (habit.frequency === 'weekly') {
       const weekState = wi.achieved ? ' · 已达标' : wi.protected ? ' · 本周已暂停' : '';
-      meta = `<span class="streak-inline">${ic('flame')}连续 ${currentWeeklyStreak(habit)} 周达标</span><span class="meta-sep"></span><span>本周 ${wi.done} / ${habit.weeklyTarget}${weekState}</span>`;
+      meta = `<span class="streak-inline">${ic('flame-zx')}已坚持 ${currentWeeklyStreak(habit)} 周</span><span class="meta-sep"></span><span>本周 ${wi.done} / ${habit.weeklyTarget}${weekState}</span>`;
     } else {
+      const streak = currentDailyStreak(habit);
       const rate = monthlyRate(habit);
-      meta = `<span class="streak-inline">${ic('flame')}连续 ${currentDailyStreak(habit)} 天</span><span class="meta-sep"></span><span>本月 ${rate === null ? '—' : rate + '%'}</span>`;
+      meta = `<span class="streak-inline">${ic('flame-zx')}${streak > 0 ? `连续 ${streak} 天` : '从今天开始'}</span><span class="meta-sep"></span><span>本月 ${rate === null ? '—' : rate + '%'}</span>`;
     }
     let action;
     if (paused) {
@@ -2125,9 +2410,10 @@
     } else {
       action = `<button type="button" class="check-btn ${done ? 'checked' : ''} ${state.justChecked === habit.id ? 'just' : ''}" data-action="toggle-check" data-habit="${esc(habit.id)}" aria-label="${done ? '取消打卡' : '打卡'}：${esc(habit.name)}" aria-pressed="${done}">${ic('check')}</button>`;
     }
-    return `<div class="habit-card ${paused ? 'paused' : ''} ${weekSettled ? 'week-settled' : ''}">
+    const icoTone = done ? 'is-orange' : paused ? 'is-neutral' : 'is-blue';
+    return `<div class="habit-card ${paused ? 'paused' : ''} ${weekSettled ? 'week-settled' : ''} ${done ? 'is-done' : ''}">
       <button type="button" class="habit-open" data-action="open-habit" data-id="${esc(habit.id)}" aria-label="查看习惯：${esc(habit.name)}">
-        <span class="habit-head"><span class="habit-ico">${ic(habit.icon)}</span><span class="habit-titles"><span class="habit-name">${esc(habit.name)}</span><span class="habit-freq">${esc(freqText)}${paused ? ' · 已暂停' : ''}</span></span></span>
+        <span class="habit-head"><span class="habit-ico ${icoTone}">${ic(zxHabitIcon(habit))}</span><span class="habit-titles"><span class="habit-name">${esc(habit.name)}</span><span class="habit-freq">${esc(freqText)}${paused ? ' · 已暂停' : ''}</span></span></span>
         <span class="habit-meta">${meta}</span>
         ${habitDotsHTML(habit)}
       </button>
@@ -2198,52 +2484,69 @@
     const subExtras = [];
     if (pausedCount) subExtras.push(`${pausedCount} 项已暂停`);
     if (weeklySettled) subExtras.push(`${weeklySettled} 项本周已达标`);
+    let headerSub;
     let progressSub;
     if (total === 0) {
-      if (state.habits.length === 0) progressSub = '还没有习惯';
-      else if (pausedCount === state.habits.length) progressSub = '习惯都已暂停，暂时不用打卡。';
-      else if (perfectState.perfect) progressSub = `本周目标已达成，今天可以自由安排。${subExtras.length ? ` · ${subExtras.join('、')}` : ''} <span class="pc-tag">全勤日</span>`;
-      else progressSub = '今天没有待打卡项。';
+      if (state.habits.length === 0) { headerSub = '挑一件喜欢的小事，慢慢开始'; progressSub = '还没有习惯，随时可以加一个'; }
+      else if (pausedCount === state.habits.length) { headerSub = '今天先好好休息一下'; progressSub = '习惯都已暂停，准备好了再恢复。'; }
+      else if (perfectState.perfect) { headerSub = '本周目标达成，今天很轻松'; progressSub = `自由安排吧${subExtras.length ? ` · ${subExtras.join('、')}` : ''} <span class="pc-tag">全勤日</span>`; }
+      else { headerSub = '今天没有待打卡的小事'; progressSub = '轻松度过这一天。'; }
     } else if (allDone && perfectState.perfect) {
-      progressSub = `今天的都完成了。${subExtras.length ? ` · ${subExtras.join('、')}` : ''} <span class="pc-tag">全勤日</span>`;
+      headerSub = '今天的小事都记下了，做得真好';
+      progressSub = `已达成全勤${subExtras.length ? ` · ${subExtras.join('、')}` : ''} <span class="pc-tag">全勤日</span>`;
     } else if (allDone) {
-      progressSub = `今天的都完成了。${weeklyPending ? ` · 本周还有 ${weeklyPending} 项待达标` : ''}${pausedCount ? ` · ${pausedCount} 项已暂停` : ''}`;
+      headerSub = '今天的都完成了，好好休息';
+      progressSub = `${weeklyPending ? `本周还有 ${weeklyPending} 项慢慢来` : '保持得刚刚好'}${pausedCount ? ` · ${pausedCount} 项已暂停` : ''}`;
     } else {
-      progressSub = `还有 ${total - done} 项${subExtras.length ? ` · ${subExtras.join('、')}` : ''}`;
+      headerSub = displayDone > 0 ? '已经动起来了，剩下的慢慢来' : '每天一点，不急着一次做完';
+      progressSub = `还有 ${total - done} 项按节奏来${subExtras.length ? ` · ${subExtras.join('、')}` : ''}`;
     }
 
-    return `<div class="page">
-      <header class="page-head">
-        <div><p class="eyebrow">每天一点</p><h1 class="page-title">打卡</h1></div>
-        <button type="button" class="add-btn" data-action="new-habit" aria-label="新建习惯">${ic('plus')}<span>新建</span></button>
+    const r = 24;
+    const circ = 2 * Math.PI * r;
+    const dashOffset = displayTotal ? circ * (1 - displayDone / displayTotal) : circ;
+
+    return `<div class="page zx-page">
+      <header class="zx-page-head">
+        <div class="zx-page-head-main">
+          <h1 class="zx-title">打卡</h1>
+          <span class="zx-underline" aria-hidden="true"></span>
+          <p class="zx-sub">${esc(headerSub)}</p>
+        </div>
+        <button type="button" class="add-btn zx-add-btn" data-action="new-habit" aria-label="新建习惯">${ic('plus')}<span>新建</span></button>
       </header>
 
       <div class="checkin-top">
         <div class="pc-card today-progress ${state.justChecked ? 'just' : ''}">
-          <div class="pc-head"><span class="pc-label">今日打卡</span><span class="pc-pct">${pct}%</span></div>
-          <div class="pc-row">
-            <span class="pc-frac"><b>${displayDone}</b><span> / ${displayTotal}</span></span>
-            <span class="pc-bar" role="progressbar" aria-label="今日打卡进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></span>
+          <div class="ck-ring-wrap">
+            <svg class="ck-ring" viewBox="0 0 60 60" aria-hidden="true">
+              <circle class="ck-ring-track" cx="30" cy="30" r="${r}" />
+              <circle class="ck-ring-arc" cx="30" cy="30" r="${r}" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${dashOffset.toFixed(1)}" />
+            </svg>
+            <span class="ck-ring-num"><b>${displayDone}</b>/${displayTotal}</span>
           </div>
-          <div class="pc-sub">${progressSub}</div>
+          <div class="ck-ring-info">
+            <span class="pc-label">今日节奏</span>
+            <div class="pc-sub">${progressSub}</div>
+          </div>
         </div>
         <button type="button" class="pc-card month-card" data-action="nav" data-tab="me" aria-label="查看本月记录与徽章">
-          <span class="pc-head"><span class="pc-label">本月记录</span><span class="pc-pct">${unlocked} / ${badges.length} 徽章</span></span>
+          <span class="pc-head"><span class="pc-label">本月足迹</span><span class="pc-pct">${unlocked}/${badges.length} 徽章</span></span>
           <span class="mini-month" aria-hidden="true">${miniMonthHTML()}</span>
-          <span class="pc-sub month-sub"><span>完成率 ${rate === null ? '—' : `${rate}%`}</span><span class="mini-badges" aria-hidden="true">${badgeDots}</span></span>
+          <span class="pc-sub month-sub"><span>${rate === null ? '慢慢开始' : `本月 ${rate}%`}</span><span class="mini-badges" aria-hidden="true">${badgeDots}</span></span>
         </button>
       </div>
 
       <label class="note-line" for="day-note">
-        <span class="note-line-label">今日备注</span>
-        <input id="day-note" type="text" data-day-note maxlength="80" placeholder="写一句今天的备注…" value="${esc(state.dayNote || '')}" autocomplete="off">
+        <span class="note-line-label">${ic('pen-zx', 'zx-meta-ic')}今日备注</span>
+        <input id="day-note" type="text" data-day-note maxlength="80" placeholder="记一句今天的小感受…" value="${esc(state.dayNote || '')}" autocomplete="off">
       </label>
 
       <section class="section">
         ${sectionHead('我的习惯', state.habits.length ? `${state.habits.length} 个` : '')}
         ${state.habits.length
           ? `<div class="habit-list">${ordered.map(renderHabitCard).join('')}</div>`
-          : `<div class="empty-card">还没有习惯。新建一个每天想坚持的小事，从今天开始。<button type="button" class="btn btn-soft btn-sm" data-action="new-habit">${ic('plus')} 新建习惯</button></div>`}
+          : `<div class="empty-card">还没有习惯。选一件每天想坚持的小事，慢慢开始。<button type="button" class="btn btn-soft btn-sm" data-action="new-habit">${ic('plus')} 新建习惯</button></div>`}
       </section>
     </div>`;
   }
@@ -2404,7 +2707,7 @@
     const weeklyArchived = !!(weekly && wi && wi.achieved && !done);
     let action;
     if (paused) {
-      action = `<button type="button" class="btn btn-primary" data-action="toggle-pause" data-id="${esc(habit.id)}">${ic('play')} 恢复打卡</button>`;
+      action = `<button type="button" class="btn btn-primary" data-action="toggle-pause" data-id="${esc(habit.id)}">${ic('play-zx')} 恢复打卡</button>`;
     } else if (weeklyArchived) {
       action = `<button type="button" class="btn btn-soft" disabled>${ic('check')} 本周已达标</button>`;
     } else {
@@ -2415,7 +2718,7 @@
       : weeklyArchived
         ? `本周 ${wi.done} / ${habit.weeklyTarget} 已达标，余下日子可自由安排；仍可从上方撤销今天的打卡。`
         : done ? '今天的这一次已经记下了。' : '完成后点一下，连续记录会接上。';
-    return `<div class="page page-sub">
+    return `<div class="page page-sub zx-page">
       <header class="sub-head">
         <button type="button" class="back-btn" data-action="back" aria-label="返回">${ic('chevron-left')}</button>
         <h1 class="sub-title">习惯详情</h1>
@@ -2425,7 +2728,7 @@
       </header>
       <section class="habit-hero ${paused ? 'is-paused' : ''}">
         <div class="habit-hero-head">
-          <span class="habit-ico lg">${ic(habit.icon)}</span>
+          <span class="habit-ico lg ${done ? 'is-orange' : paused ? 'is-neutral' : 'is-blue'}">${ic(zxHabitIcon(habit))}</span>
           <div class="habit-hero-titles">
             <p class="habit-hero-type">${esc(freqText)}${paused ? ' · 已暂停' : ''}</p>
             <h2 class="habit-hero-title">${esc(habit.name)}</h2>
@@ -2445,12 +2748,12 @@
         ${sectionHead('管理', '')}
         <div class="card manage-card">
           <button type="button" class="manage-row" data-action="toggle-pause" data-id="${esc(habit.id)}">
-            <span class="manage-ico">${ic(paused ? 'play' : 'pause')}</span>
+            <span class="manage-ico">${ic(paused ? 'play-zx' : 'pause-zx')}</span>
             <span class="row-main"><b>${paused ? '恢复打卡' : '暂停打卡'}</b><small>${paused ? '恢复后今天重新计入应完成项' : '暂停期间不要求打卡，连续记录保留'}</small></span>
             ${ic('chevron-right', 'chev')}
           </button>
           <button type="button" class="manage-row danger" data-action="delete-habit" data-id="${esc(habit.id)}">
-            <span class="manage-ico">${ic('trash')}</span>
+            <span class="manage-ico">${ic('trash-zx')}</span>
             <span class="row-main"><b>删除习惯</b><small>删除后可撤销；打卡记录一并移除</small></span>
             ${ic('chevron-right', 'chev')}
           </button>
@@ -2491,9 +2794,9 @@
       else if (diff === 0) countHtml = '<span class="detail-count is-phrase"><b>就是今天</b></span>';
       else countHtml = `<span class="detail-count">还有 <b>${diff}</b> 天</span>`;
       dateLine = `${fmtShortDate(ev.date)} · ${WEEKDAYS[weekdayISO(ev.date)]} ${ev.startTime || '09:00'}`;
-      rows.push({ icon: 'clock', label: '考试时间', value: dateLine });
-      if (ev.location) rows.push({ icon: 'pin', label: '考试地点', value: ev.location });
-      if (ev.note) rows.push({ icon: 'pen', label: '备注', value: ev.note });
+      rows.push({ icon: 'clock-zx', label: '考试时间', value: dateLine });
+      if (ev.location) rows.push({ icon: 'pin-zx', label: '考试地点', value: ev.location });
+      if (ev.note) rows.push({ icon: 'pen-zx', label: '备注', value: ev.note });
     } else if (ev.type === 'deadline') {
       const info = deadlineInfo(dateTimeFrom(ev.date, ev.time || '23:59'));
       isOverdue = !done && info.overdue;
@@ -2501,9 +2804,9 @@
       else if (info.overdue) countHtml = `<span class="detail-count is-overdue">${info.html}</span>`;
       else countHtml = `<span class="detail-count">${info.html}</span>`;
       dateLine = `${fmtShortDate(ev.date)} · ${WEEKDAYS[weekdayISO(ev.date)]} ${ev.time || '23:59'}`;
-      rows.push({ icon: 'clock', label: '截止时间', value: dateLine });
-      if (done) rows.push({ icon: 'check', label: '完成时间', value: doneAtLabel });
-      if (ev.note) rows.push({ icon: 'pen', label: '备注', value: ev.note });
+      rows.push({ icon: 'clock-zx', label: '截止时间', value: dateLine });
+      if (done) rows.push({ icon: 'check-circle-zx', label: '完成时间', value: doneAtLabel });
+      if (ev.note) rows.push({ icon: 'pen-zx', label: '备注', value: ev.note });
     } else if (ev.type === 'project') {
       const p = projectProgress(ev);
       const overdueDays = Math.max(1, dayNum(TODAY) - dayNum(ev.end));
@@ -2521,55 +2824,55 @@
       dateLine = `${fmtDateRange(ev.start, ev.end)} · 共 ${p.total} 天`;
       const footText = done ? '已完成' : isOverdue ? `已逾期 ${overdueDays} 天` : p.status === 'future' ? `距开始 ${dayNum(ev.start) - dayNum(TODAY)} 天` : (p.remaining === 0 ? '今天截止' : `剩余 ${p.remaining} 天`);
       progressHtml = `<div class="detail-progress"><span class="progress"><span style="width:${p.pct}%"></span></span><div class="project-foot"><span>${esc(footText)}</span><span>${p.pct}%</span></div></div>`;
-      rows.push({ icon: 'calendar', label: '开始日期', value: fmtShortDate(ev.start) + ' · ' + WEEKDAYS[weekdayISO(ev.start)] });
-      rows.push({ icon: 'calendar', label: '结束日期', value: fmtShortDate(ev.end) + ' · ' + WEEKDAYS[weekdayISO(ev.end)] });
-      if (done) rows.push({ icon: 'check', label: '完成时间', value: doneAtLabel });
-      if (ev.note) rows.push({ icon: 'pen', label: '备注', value: ev.note });
+      rows.push({ icon: 'cal-zx', label: '开始日期', value: fmtShortDate(ev.start) + ' · ' + WEEKDAYS[weekdayISO(ev.start)] });
+      rows.push({ icon: 'cal-zx', label: '结束日期', value: fmtShortDate(ev.end) + ' · ' + WEEKDAYS[weekdayISO(ev.end)] });
+      if (done) rows.push({ icon: 'check-circle-zx', label: '完成时间', value: doneAtLabel });
+      if (ev.note) rows.push({ icon: 'pen-zx', label: '备注', value: ev.note });
     } else if (ev.type === 'course') {
       countHtml = `<span class="detail-count is-phrase"><b>${esc('每周' + weekdayShort(ev.weekday))} ${esc(periodLabel(ev))}</b></span>`;
       dateLine = courseWeekLabel(ev);
-      rows.push({ icon: 'clock', label: '上课时间', value: `${weekdayLabel(ev.weekday)} ${periodLabel(ev)}（${PERIODS[periodRange(ev)[0]][0]}–${PERIODS[periodRange(ev)[1]][1]}）` });
-      rows.push({ icon: 'calendar', label: '周次', value: courseWeekLabel(ev) });
-      rows.push({ icon: 'pin', label: '教室', value: ev.location || '未填写' });
-      if (ev.note) rows.push({ icon: 'pen', label: '备注', value: ev.note });
+      rows.push({ icon: 'clock-zx', label: '上课时间', value: `${weekdayLabel(ev.weekday)} ${periodLabel(ev)}（${PERIODS[periodRange(ev)[0]][0]}–${PERIODS[periodRange(ev)[1]][1]}）` });
+      rows.push({ icon: 'cal-zx', label: '周次', value: courseWeekLabel(ev) });
+      rows.push({ icon: 'pin-zx', label: '教室', value: ev.location || '未填写' });
+      if (ev.note) rows.push({ icon: 'pen-zx', label: '备注', value: ev.note });
     } else {
       countHtml = `<span class="detail-count is-phrase"><b>${esc(ev.startTime || '')}${ev.endTime ? ' – ' + esc(ev.endTime) : ''}</b></span>`;
       dateLine = `${fmtShortDate(ev.date)} · ${WEEKDAYS[weekdayISO(ev.date)]}`;
-      rows.push({ icon: 'calendar', label: '日期', value: dateLine });
-      rows.push({ icon: 'clock', label: '时间', value: `${ev.startTime || '—'} – ${ev.endTime || '—'}` });
-      if (ev.location) rows.push({ icon: 'pin', label: '地点', value: ev.location });
-      if (ev.note) rows.push({ icon: 'pen', label: '备注', value: ev.note });
+      rows.push({ icon: 'cal-zx', label: '日期', value: dateLine });
+      rows.push({ icon: 'clock-zx', label: '时间', value: `${ev.startTime || '—'} – ${ev.endTime || '—'}` });
+      if (ev.location) rows.push({ icon: 'pin-zx', label: '地点', value: ev.location });
+      if (ev.note) rows.push({ icon: 'pen-zx', label: '备注', value: ev.note });
     }
 
     const reminderSection = (ev.type === 'exam' || ev.type === 'deadline') && !done
       ? `<section class="detail-section">
           <div class="section-head"><h2>提醒</h2><span class="section-meta">到点提醒</span></div>
-          <div class="card reminder-card">${reminderEditorHTML('event', ev.reminders, '页面打开期间，到点会发出系统通知；未授权时改用页面内提醒。')}${notificationState() === 'default' && (ev.reminders || []).length ? `<button type="button" class="btn btn-soft btn-sm reminder-cta" data-action="enable-notifications">${ic('bell')} 开启系统通知</button>` : ''}${notificationState() === 'denied' ? '<p class="form-hint">通知已被浏览器阻止，当前使用页面内提醒；可在网站设置中允许通知后刷新。</p>' : ''}</div>
+          <div class="card reminder-card">${reminderEditorHTML('event', ev.reminders, '页面打开期间，到点会发出系统通知；未授权时改用页面内提醒。')}${notificationState() === 'default' && (ev.reminders || []).length ? `<button type="button" class="btn btn-soft btn-sm reminder-cta" data-action="enable-notifications">${ic('bell-zx')} 开启系统通知</button>` : ''}${notificationState() === 'denied' ? '<p class="form-hint">通知已被浏览器阻止，当前使用页面内提醒；可在网站设置中允许通知后刷新。</p>' : ''}</div>
         </section>`
       : '';
 
     const doneAction = canComplete
-      ? `<button type="button" class="btn ${done ? 'btn-ghost' : 'btn-primary'} btn-block" data-action="toggle-done" data-id="${esc(ev.id)}">${ic(done ? 'undo' : 'check')} ${done ? '标记未完成' : '标记已完成'}</button>`
+      ? `<button type="button" class="btn ${done ? 'btn-ghost' : 'btn-primary'} btn-block" data-action="toggle-done" data-id="${esc(ev.id)}">${ic(done ? 'undo-zx' : 'check')} ${done ? '标记未完成' : '标记已完成'}</button>`
       : '';
 
-    return `<div class="page page-sub">
+    return `<div class="page page-sub zx-page">
       <header class="sub-head">
         <button type="button" class="back-btn" data-action="back" aria-label="返回">${ic('chevron-left')}</button>
         <h1 class="sub-title">${esc(meta.detailTitle)}</h1>
         <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost btn-sm sub-action" data-action="edit-event" data-id="${esc(ev.id)}">${ic('pen')} 编辑</button>
+        <button type="button" class="btn btn-ghost btn-sm sub-action" data-action="edit-event" data-id="${esc(ev.id)}">${ic('pen-zx')} 编辑</button>
       </header>
       <section class="detail-hero type-${ev.type} ${done ? 'is-done' : ''} ${isOverdue ? 'is-overdue' : ''}">
         <span class="detail-type"><span class="type-dot ${ev.type}"></span>${esc(typeLabel)}${done ? ' · 已完成' : isOverdue ? ' · 已逾期' : ''}</span>
         <h2 class="detail-title">${esc(ev.title)}</h2>
         ${countHtml}
-        <div class="detail-date">${ic('clock')}<span>${esc(dateLine)}</span></div>
+        <div class="detail-date">${ic('clock-zx')}<span>${esc(dateLine)}</span></div>
         ${progressHtml}
       </section>
       <div class="card info-card">${rows.map((r) => infoRow(r.icon, r.label, r.value)).join('')}</div>
       ${reminderSection}
       ${doneAction}
-      <button type="button" class="btn btn-danger btn-block detail-delete" data-action="delete-event" data-id="${esc(ev.id)}">${ic('trash')} 删除${esc(meta.deleteLabel)}</button>
+      <button type="button" class="btn btn-danger btn-block detail-delete" data-action="delete-event" data-id="${esc(ev.id)}">${ic('trash-zx')} 删除${esc(meta.deleteLabel)}</button>
     </div>`;
   }
 
@@ -2579,12 +2882,12 @@
     const total = totalCheckins();
     const maxDaily = longestStreakOverall();
     return [
-      { id: 'first', name: '初日', icon: 'leaf', desc: '完成第一次打卡', unlocked: total > 0 },
-      { id: 'week', name: '七日', icon: 'flame', desc: '连续打卡 7 天', unlocked: maxDaily >= 7 },
-      { id: 'full', name: '全勤日', icon: 'check', desc: '每日习惯全完成，周目标本周达标', unlocked: state.perfectDays.size > 0 },
-      { id: 'month', name: '月满', icon: 'moon', desc: '单月完成率达到 100%', unlocked: hasPerfectMonth() },
-      { id: 'twentyone', name: '廿一', icon: 'award', desc: '连续打卡 21 天', unlocked: maxDaily >= 21 },
-      { id: 'hundred', name: '百日', icon: 'trophy', desc: '连续打卡 100 天', unlocked: maxDaily >= 100 },
+      { id: 'first', name: '初日', icon: 'leaf-zx', desc: '完成第一次打卡', unlocked: total > 0 },
+      { id: 'week', name: '七日', icon: 'flame-zx', desc: '连续打卡 7 天', unlocked: maxDaily >= 7 },
+      { id: 'full', name: '全勤日', icon: 'check-circle-zx', desc: '每日习惯全完成，周目标本周达标', unlocked: state.perfectDays.size > 0 },
+      { id: 'month', name: '月满', icon: 'moon-zx', desc: '单月完成率达到 100%', unlocked: hasPerfectMonth() },
+      { id: 'twentyone', name: '廿一', icon: 'award-zx', desc: '连续打卡 21 天', unlocked: maxDaily >= 21 },
+      { id: 'hundred', name: '百日', icon: 'trophy-zx', desc: '连续打卡 100 天', unlocked: maxDaily >= 100 },
     ];
   }
 
@@ -2622,28 +2925,30 @@
   }
 
   function renderOnboarding() {
-    return `<div class="page onboarding-page">
+    return `<div class="page onboarding-page zx-page">
       <div class="onboarding-top">
-        <div class="onboarding-logo">${ic('sun')}</div>
-        <p class="eyebrow">日历 · 打卡 · 提醒</p>
-        <h1 class="onboarding-title">朝夕</h1>
-        <p class="onboarding-tagline">把要紧的事，<br>放在看得见的地方。</p>
-        <p class="onboarding-desc">考试、截止、课表和每天的小事，记在一处；每天的那一点坚持，也留在这里。</p>
+        <div class="ob-brand">
+          <span class="ob-wordmark">朝夕<i class="ob-sun-dot" aria-hidden="true"></i></span>
+          <span class="ob-en">ZHAOXI · 日程打卡</span>
+        </div>
+        <h1 class="onboarding-tagline">把要紧的事，<br>放在看得见的地方。</h1>
+        <span class="zx-underline ob-line" aria-hidden="true"></span>
+        <p class="onboarding-desc">考试、截止、课表和每天的小事，安静地记在一处；数据只保存在这台设备里。</p>
       </div>
 
       <ul class="onboarding-points">
-        <li><span>01</span><div><b>安排与倒计时</b><small>考试、截止、持续任务与每周课表，都有清楚的落点。</small></div></li>
-        <li><span>02</span><div><b>每天的小事</b><small>每天或每周 N 次，连续、补卡与暂停都按你的节奏。</small></div></li>
-        <li><span>03</span><div><b>只属于这台设备</b><small>不需要账号，不上传；可以导出备份，换机时再导入。</small></div></li>
+        <li><span class="ob-ico is-orange">${ic('cal-zx')}</span><div><b>安排与倒计时</b><small>考试、截止、持续任务与每周课表，打开就能看清轻重。</small></div></li>
+        <li><span class="ob-ico is-blue">${ic('check-circle-zx')}</span><div><b>每天一点小事</b><small>每天或每周 N 次，支持暂停和补卡，按你的节奏来。</small></div></li>
+        <li><span class="ob-ico is-neutral">${ic('db-zx')}</span><div><b>只属于这台设备</b><small>不需要账号，不上传；随时导出备份，换机再导入。</small></div></li>
       </ul>
 
       <div class="onboarding-actions">
-        <button type="button" class="btn btn-primary btn-block" data-action="start-sample">载入示例数据</button>
-        <button type="button" class="btn btn-ghost btn-block" data-action="start-blank">从空白开始</button>
+        <button type="button" class="btn btn-primary btn-block ob-primary" data-action="start-sample">载入示例数据</button>
+        <button type="button" class="btn btn-ghost btn-block ob-secondary" data-action="start-blank">从空白开始</button>
         <button type="button" class="onboarding-import" data-action="import-data">导入已有备份</button>
         <input type="file" id="import-file-welcome" class="visually-hidden" data-import-file accept="application/json,.json" aria-label="选择备份文件">
       </div>
-      <p class="onboarding-foot">之后可在「我的 → 数据与备份」导出、导入或清空全部数据。</p>
+      <p class="onboarding-foot">之后可在「我的 → 数据与备份」随时导出、导入或重置。</p>
     </div>`;
   }
 
@@ -2655,25 +2960,54 @@
     const badges = computeBadges();
     const unlockedCount = badges.filter((b) => b.unlocked).length;
     const themeOpts = [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']];
-    return `<div class="page">
-      <header class="page-head">
-        <div>
-          <p class="eyebrow">我的</p>
-          <h1 class="page-title">朝夕</h1>
-          <p class="page-subtitle">把要紧的事，放在看得见的地方。</p>
-          <div class="local-chip me-chip"><span class="type-dot success"></span>本机保存 · 无需登录</div>
+    return `<div class="page zx-page">
+      <header class="zx-page-head">
+        <div class="zx-page-head-main">
+          <h1 class="zx-title">我的</h1>
+          <span class="zx-underline" aria-hidden="true"></span>
+          <p class="zx-sub">把要紧的事，放在看得见的地方</p>
         </div>
+        <span class="local-chip me-chip"><span class="type-dot success"></span>纯本地</span>
       </header>
 
-      <div class="stat-row">
-        <div class="stat-item"><div class="stat-value">${total}<small>次</small></div><div class="stat-label">累计打卡</div></div>
-        <div class="stat-item"><div class="stat-value">${longest}<small>天</small></div><div class="stat-label">最长连续</div></div>
-        <div class="stat-item"><div class="stat-value">${rate === null ? '—' : rate}${rate === null ? '' : '<small>%</small>'}</div><div class="stat-label">本月完成率</div></div>
-      </div>
-      <p class="stat-foot">本月完成率按每日习惯统计，截至今天。</p>
+      <section class="section me-tools-first">
+        ${sectionHead('常用工具', '')}
+        <div class="card settings-card zx-tool-card">
+          <button type="button" class="setting-row" data-action="open-settings">
+            <span class="setting-ico is-orange">${ic('bell-zx')}</span>
+            <span class="row-main"><b>提醒设置</b><small>考试与截止提醒 · 每日打卡 · 免打扰</small></span>
+            ${ic('chevron-right', 'chev')}
+          </button>
+          <div class="setting-row setting-row-theme">
+            <span class="setting-ico is-blue">${ic('palette-zx')}</span>
+            <span class="row-main"><b>外观主题</b><small>浅灰白晨光或深色夜间</small></span>
+            <div class="seg me-theme-seg" role="group" aria-label="外观主题">${themeOpts.map(([v, l]) => `<button type="button" class="${state.theme === v ? 'active' : ''}" data-action="set-theme" data-pref="${v}" aria-pressed="${state.theme === v}">${l}</button>`).join('')}</div>
+          </div>
+          <button type="button" class="setting-row" data-action="open-data">
+            <span class="setting-ico is-neutral">${ic('db-zx')}</span>
+            <span class="row-main"><b>数据与备份</b><small>${esc(storageLabel())} · 导出 / 导入 / 重置</small></span>
+            ${ic('chevron-right', 'chev')}
+          </button>
+          <!-- 天气显示开关预留（默认关闭）：本期不接定位与天气 API -->
+          <div class="setting-row">
+            <span class="setting-ico is-neutral">${ic('sun-zx')}</span>
+            <span class="row-main"><b>天气显示</b><small>暂未开启 · 预留开关，不获取定位</small></span>
+            <button type="button" class="switch" role="switch" aria-checked="false" aria-label="天气显示（暂未开启）" data-action="toggle-weather-placeholder"></button>
+          </div>
+        </div>
+      </section>
 
       <section class="section">
-        ${sectionHead('本月记录', `共 ${heat.monthTotal} 项`)}
+        ${sectionHead('打卡概览', '截至今天')}
+        <div class="stat-row">
+          <div class="stat-item"><div class="stat-value">${total}<small>次</small></div><div class="stat-label">累计打卡</div></div>
+          <div class="stat-item"><div class="stat-value">${longest}<small>天</small></div><div class="stat-label">最长连续</div></div>
+          <div class="stat-item"><div class="stat-value">${rate === null ? '—' : rate}${rate === null ? '' : '<small>%</small>'}</div><div class="stat-label">本月完成率</div></div>
+        </div>
+      </section>
+
+      <section class="section">
+        ${sectionHead('本月记录', `共 ${heat.monthTotal} 次`)}
         <div class="card heat-card">
           <div class="heat-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
           <div class="heat-grid">${heat.html}</div>
@@ -2685,32 +3019,11 @@
         ${sectionHead('徽章', `${unlockedCount} / ${badges.length}`)}
         <div class="badge-grid">${badges.map((b) => `<div class="badge-card ${b.unlocked ? 'unlocked' : 'locked'}">
           <span class="badge-ico">${ic(b.icon)}</span>
-          <span class="badge-body"><p class="badge-name">${esc(b.name)}</p><p class="badge-desc">${esc(b.desc)}</p><p class="badge-state">${b.unlocked ? '已获得' : '未解锁'}</p></span>
+          <span class="badge-body"><p class="badge-name">${esc(b.name)}</p><p class="badge-desc">${esc(b.desc)}</p><p class="badge-state">${b.unlocked ? '已点亮' : '未解锁'}</p></span>
         </div>`).join('')}</div>
       </section>
 
-      <section class="section">
-        ${sectionHead('外观', '')}
-        <div class="seg" role="group" aria-label="外观主题">${themeOpts.map(([v, l]) => `<button type="button" class="${state.theme === v ? 'active' : ''}" data-action="set-theme" data-pref="${v}" aria-pressed="${state.theme === v}">${l}</button>`).join('')}</div>
-      </section>
-
-      <section class="section">
-        ${sectionHead('设置', '')}
-        <div class="card settings-card">
-          <button type="button" class="setting-row" data-action="open-settings">
-            <span class="setting-ico">${ic('bell')}</span>
-            <span class="row-main"><b>提醒设置</b><small>考试与截止提醒 · 每日打卡提醒 · 免打扰</small></span>
-            ${ic('chevron-right', 'chev')}
-          </button>
-          <button type="button" class="setting-row" data-action="open-data">
-            <span class="setting-ico">${ic('database')}</span>
-            <span class="row-main"><b>数据与备份</b><small>${esc(storageLabel())} · 导出 / 导入 / 重置</small></span>
-            ${ic('chevron-right', 'chev')}
-          </button>
-        </div>
-      </section>
-
-      <p class="page-foot">朝夕 · 成品 v1.0<br>数据保存在本机 · 支持导出与导入<br>关闭页面后的提醒不会触发；需要后台提醒时可后续采用原生壳方案</p>
+      <p class="page-foot">朝夕 · 纯本地日程与打卡<br>无需登录，不上传数据，支持导出与导入备份</p>
     </div>`;
   }
 
@@ -2725,21 +3038,21 @@
       denied: '已被浏览器阻止。请在网站设置中允许通知后刷新页面。',
       unsupported: '当前浏览器不支持系统通知，将使用页面内提醒。',
     }[nState];
-    return `<div class="page page-sub">
+    return `<div class="page page-sub zx-page">
       <header class="sub-head">
         <button type="button" class="back-btn" data-action="back" aria-label="返回">${ic('chevron-left')}</button>
         <h1 class="sub-title">提醒设置</h1>
         <span class="spacer"></span>
       </header>
-      <div class="note-card">${ic('bell')}<p>以下设置决定提醒何时出现。考试与截止提醒会按设置的时间发出系统通知或页面内提醒；每日打卡与免打扰在页面打开期间生效。</p></div>
+      <div class="note-card">${ic('bell-zx')}<p>以下设置决定提醒何时出现。考试与截止提醒会按设置的时间发出系统通知或页面内提醒；每日打卡与免打扰在页面打开期间生效。</p></div>
 
       <section class="card setting-block notify-block">
         <div class="setting-block-head"><div><h2>系统通知</h2><p>页面打开期间，到点会通过系统通知提醒你；未授权或不支持时，改用页面内提醒。</p></div></div>
-        <div class="notify-state notify-${nState}">${ic('bell')}<span>${esc(nText)}</span></div>
+        <div class="notify-state notify-${nState}">${ic('bell-zx')}<span>${esc(nText)}</span></div>
         <div class="notify-actions">
-          ${nState === 'default' ? `<button type="button" class="btn btn-primary btn-sm" data-action="enable-notifications">${ic('bell')} 开启系统通知</button>` : ''}
-          ${nState === 'granted' ? `<button type="button" class="btn btn-soft btn-sm" data-action="test-notification">${ic('bell')} 发送测试通知</button>` : ''}
-          ${nState === 'denied' || nState === 'unsupported' ? `<button type="button" class="btn btn-soft btn-sm" data-action="refresh-notifications">${ic('refresh')} 重新检测</button>` : ''}
+          ${nState === 'default' ? `<button type="button" class="btn btn-primary btn-sm" data-action="enable-notifications">${ic('bell-zx')} 开启系统通知</button>` : ''}
+          ${nState === 'granted' ? `<button type="button" class="btn btn-soft btn-sm" data-action="test-notification">${ic('bell-zx')} 发送测试通知</button>` : ''}
+          ${nState === 'denied' || nState === 'unsupported' ? `<button type="button" class="btn btn-soft btn-sm" data-action="refresh-notifications">${ic('refresh-zx')} 重新检测</button>` : ''}
         </div>
         <p class="reminder-hint">关闭页面或设备后不会触发：当前是纯本地 PWA，不连接服务器，也没有后台推送。若要彻底的后台定时提醒，后续需用原生壳（如 Capacitor）重新打包。</p>
       </section>
@@ -2779,28 +3092,30 @@
   function renderData() {
     const total = totalCheckins();
     const memory = state.storageMode === 'memory';
-    return `<div class="page page-sub">
+    return `<div class="page page-sub zx-page">
       <header class="sub-head">
         <button type="button" class="back-btn" data-action="back" aria-label="返回">${ic('chevron-left')}</button>
         <h1 class="sub-title">数据与备份</h1>
         <span class="spacer"></span>
       </header>
-      <div class="note-card">${ic('database')}<p>所有内容保存在这台设备的浏览器里；没有账号，也不会上传。换设备或清理浏览器数据前，请先导出备份。</p></div>
+      <div class="note-card">${ic('db-zx')}<p>所有内容保存在这台设备的浏览器里；没有账号，也不会上传。换设备或清理浏览器数据前，请先导出备份。</p></div>
 
       <section class="card data-block">
         <h2>本机保存</h2>
         <p>当前使用：<b>${esc(storageLabel())}</b>。安排、习惯、打卡记录、每日备注与提醒设置会自动保存。</p>
-        ${memory ? `<p class="data-warn">${ic('bell')} 当前浏览器未能写入本机存储；关闭页面后数据会丢失，请尽快导出备份，或在浏览器允许站点存储后刷新重试。</p>` : `<p class="muted">数据只保存在此浏览器中；清除浏览器站点数据会一并清空。</p>`}
+        ${memory ? `<p class="data-warn">${ic('bell-zx')} 当前浏览器未能写入本机存储；关闭页面后数据会丢失，请尽快导出备份，或在浏览器允许站点存储后刷新重试。</p>` : `<p class="muted">数据只保存在此浏览器中；清除浏览器站点数据会一并清空。</p>`}
       </section>
 
       <section class="card data-block">
         <h2>备份与迁移</h2>
         <button type="button" class="data-row data-row-action" data-action="export-data">
-          <div><b>导出备份</b><small>JSON 文件，包含安排、习惯、打卡与设置</small></div>
+          <span class="zx-row-ico is-orange">${ic('download-zx')}</span>
+          <div class="data-row-main"><b>导出备份</b><small>JSON 文件，包含安排、习惯、打卡与设置</small></div>
           <span class="row-arrow">${ic('chevron-right')}</span>
         </button>
         <button type="button" class="data-row data-row-action" data-action="import-data">
-          <div><b>导入备份</b><small>在新手机或清理数据后恢复全部内容</small></div>
+          <span class="zx-row-ico is-blue">${ic('upload-zx')}</span>
+          <div class="data-row-main"><b>导入备份</b><small>在新手机或清理数据后恢复全部内容</small></div>
           <span class="row-arrow">${ic('chevron-right')}</span>
         </button>
         <input type="file" id="import-file" class="visually-hidden" data-import-file accept="application/json,.json" aria-label="选择备份文件">
@@ -2815,11 +3130,11 @@
       </section>
 
       <div class="data-actions">
-        <button type="button" class="btn btn-ghost btn-block" data-action="reset-demo">${ic('refresh')} 重置为示例数据</button>
-        <button type="button" class="btn btn-danger-ghost btn-block" data-action="clear-data">${ic('trash')} 清空全部数据</button>
+        <button type="button" class="btn btn-ghost btn-block" data-action="reset-demo">${ic('refresh-zx')} 重置为示例数据</button>
+        <button type="button" class="btn btn-danger-ghost btn-block" data-action="clear-data">${ic('trash-zx')} 清空全部数据</button>
       </div>
       <p class="muted data-foot-note">重置示例与清空全部都会替换当前内容，且不可撤销；操作前建议先导出备份。</p>
-      <p class="page-foot">朝夕 · 成品 v1.0<br>数据保存在本机 · 备份文件由你自行保管</p>
+      <p class="page-foot">朝夕 · 纯本地日程与打卡<br>备份文件由你自行保管</p>
     </div>`;
   }
 
@@ -2927,7 +3242,7 @@
     const d = state.habitDraft;
     if (!d) return '';
     const editing = !!d.editingId;
-    const iconBtns = HABIT_ICONS.map((it) => `<button type="button" class="icon-pick ${d.icon === it.id ? 'active' : ''}" data-action="habit-icon" data-icon="${it.id}" aria-label="${esc(it.label)}" aria-pressed="${d.icon === it.id}">${ic(it.id)}</button>`).join('');
+    const iconBtns = HABIT_ICONS.map((it) => `<button type="button" class="icon-pick ${d.icon === it.id ? 'active' : ''}" data-action="habit-icon" data-icon="${it.id}" aria-label="${esc(it.label)}" aria-pressed="${d.icon === it.id}">${ic(zxLegacyIcon(it.id))}</button>`).join('');
     return `<div class="sheet-layer">
       <button type="button" class="sheet-backdrop" data-action="close-sheet" aria-label="${editing ? '关闭编辑习惯' : '关闭新建习惯'}"></button>
       <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
@@ -3887,6 +4202,22 @@
       case 'toggle-done': toggleDoneEvent(target.dataset.id); break;
       case 'open-missed': openMissedReminder(target.dataset.key, target.dataset.id || null); break;
       case 'dismiss-missed': dismissMissedReminders(); break;
+      case 'weather-notice':
+        showToast('天气功能尚未开启（UI 占位预留，后期接入定位与天气服务）', { icon: 'sun-zx' });
+        break;
+      case 'toggle-weather-placeholder':
+        showToast('天气开关为预留项，暂未接入定位与天气接口', { icon: 'sun-zx' });
+        break;
+      case 'quick-note-add': {
+        const inp = document.getElementById('td-quick-input');
+        const text = inp ? inp.value.trim() : '';
+        openNewEvent('deadline', TODAY);
+        if (text && state.eventDraft) {
+          state.eventDraft.title = text;
+          render();
+        }
+        break;
+      }
       case 'reminder-add': addReminder(target.dataset.context); break;
       case 'reminder-remove': removeReminder(target.dataset.context, target.dataset.id); break;
       case 'toggle-check': toggleHabitCheck(target.dataset.habit); break;
@@ -3951,6 +4282,16 @@
   // ---------- 键盘 / 提交 / 初始化 ----------
 
   function handleKeydown(e) {
+    if (e.key === 'Enter' && e.target instanceof Element && e.target.id === 'td-quick-input') {
+      e.preventDefault();
+      const text = e.target.value.trim();
+      openNewEvent('deadline', TODAY);
+      if (text && state.eventDraft) {
+        state.eventDraft.title = text;
+        render();
+      }
+      return;
+    }
     if (e.key !== 'Escape') return;
     if (state.sheet) { closeSheet(); return; }
     if (state.subpage) { goBack(); }

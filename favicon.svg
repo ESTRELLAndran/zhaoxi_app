@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#557286"/>
-  <path d="M15 41h34" fill="none" stroke="#FDFBF6" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M22.5 41a9.5 9.5 0 0 1 19 0" fill="none" stroke="#FDFBF6" stroke-width="3.2" stroke-linecap="round"/>
-  <circle cx="32" cy="21.5" r="3" fill="#FDFBF6"/>
+  <rect width="64" height="64" rx="18" fill="#FFFFFF"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="16.5" fill="none" stroke="#ECEEF2" stroke-width="2"/>
+  <text x="27" y="42" text-anchor="middle" font-family="SF Pro Rounded, PingFang SC, Noto Sans CJK SC, sans-serif" font-size="30" font-weight="800" fill="#1F2733">朝</text>
+  <circle cx="48" cy="18" r="5.5" fill="#FF8A3D"/>
 </svg>
