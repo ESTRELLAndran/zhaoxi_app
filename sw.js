@@ -2,7 +2,7 @@
  * 纯静态应用：首次访问时预缓存应用壳，之后离线也能打开。
  * 更新样式/脚本后，请把 CACHE 的版本号加一，旧缓存会在 activate 时清理。
  */
-const CACHE = 'zhaoxi-shell-v1';
+const CACHE = 'zhaoxi-shell-v5';
 const ASSETS = [
   './',
   './index.html',
