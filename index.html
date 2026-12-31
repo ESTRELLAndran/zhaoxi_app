@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F5F1E8">
+  <meta name="description" content="朝夕：面向在校大学生的纯本地日程与打卡应用，可安装、可离线，数据只保存在本机。">
+  <title>朝夕 · 日程与打卡</title>
+  <meta name="application-name" content="朝夕">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="朝夕">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <script>
+    (function () {
+      var params = new URLSearchParams(location.search);
+      var pref = params.get('theme') || 'system';
+      var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var resolved = pref === 'dark' || (pref === 'system' && dark) ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', resolved);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', resolved === 'dark' ? '#161511' : '#F5F1E8');
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- 图标：全部内联，不加载外部资源 -->
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></symbol>
+    <symbol id="i-check-square" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-book-open" viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H2Z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2.5 2.5 0 0 1 2.5-2.5H22Z"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 8L9 4l-3 8H2"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6"/><path d="M8 6l-6 6 6 6"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 21c0-9 6-16 15-16 0 9-6 15-15 16Z"/><path d="M5 21c2-5 5-8 9-10"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5Z"/></symbol>
+    <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M8.2 13.6 7 22l5-3 5 3-1.2-8.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="7" y="5" width="3.2" height="14" rx="1.2"/><rect x="13.8" y="5" width="3.2" height="14" rx="1.2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7V5Z"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3"/></symbol>
+    <symbol id="i-cap" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></symbol>
+  </svg>
+
+  <div class="stage">
+    <!-- 桌面端展示说明；手机端隐藏 -->
+    <aside class="intro" aria-label="原型说明">
+      <div class="intro-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="currentColor"/><path d="M11 29h26" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M16 29a8 8 0 0 1 16 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="24" cy="14" r="2" fill="#fff"/></svg>
+        </span>
+        <div>
+          <p class="intro-eyebrow">日历 · 打卡 · 提醒</p>
+          <h1 class="intro-title">朝夕</h1>
+        </div>
+      </div>
+      <p class="intro-tagline">把要紧的事，放在看得见的地方。</p>
+      <p class="intro-desc">给在校大学生的一本安静日历。考试、截止、持续任务和每周课表放在一起，每天的那一点坚持，也记在这里。数据只保存在本机，可以安装到主屏幕并离线使用。</p>
+
+      <div class="intro-facts" aria-label="产品特点">
+        <span>4 个入口</span><i></i><span>5 类安排</span><i></i><span>本机保存</span>
+      </div>
+
+      <div class="intro-group">
+        <p class="intro-label">快速查看</p>
+        <div class="intro-links">
+          <button type="button" class="intro-link" data-action="jump" data-target="today">
+            <span class="intro-link-title">今天</span><span class="intro-link-sub">下一场考试与临近截止</span>
+          </button>
+          <button type="button" class="intro-link" data-action="jump" data-target="calendar">
+            <span class="intro-link-title">月历</span><span class="intro-link-sub">这个月的安排与打卡</span>
+          </button>
+          <button type="button" class="intro-link" data-action="jump" data-target="timetable">
+            <span class="intro-link-title">课表</span><span class="intro-link-sub">第 17 周 · 单双周</span>
+          </button>
+          <button type="button" class="intro-link" data-action="jump" data-target="checkin">
+            <span class="intro-link-title">打卡</span><span class="intro-link-sub">今日进度与连续记录</span>
+          </button>
+          <button type="button" class="intro-link" data-action="jump" data-target="me">
+            <span class="intro-link-title">我的</span><span class="intro-link-sub">热力图、徽章与提醒设置</span>
+          </button>
+          <button type="button" class="intro-link" data-action="jump" data-target="new-event">
+            <span class="intro-link-title">新建安排</span><span class="intro-link-sub">截止、考试或日程</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="intro-note">
+        <p class="intro-label">关于朝夕</p>
+        <ul>
+          <li>成品 v1.0：首次打开可选示例数据或空白开始；之后每次打开都会回到上次的内容。</li>
+          <li>安排、打卡、备注与提醒设置都保存在当前浏览器（IndexedDB）；可在「我的 → 数据与备份」导出或导入 JSON。</li>
+          <li>系统通知在页面打开期间到点发出；关闭页面或设备后不会触发。需要彻底的后台提醒时，可后续用原生壳方案重新打包。</li>
+        </ul>
+      </div>
+      <p class="intro-foot">朝夕 · 成品 v1.0</p>
+    </aside>
+
+    <!-- 手机 -->
+    <div class="phone" id="phone">
+      <div class="phone-screen">
+        <div class="status-bar" aria-hidden="true">
+          <span class="status-time" id="status-time">09:41</span>
+          <span class="status-icons">
+            <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor"><rect x="0" y="7" width="2.6" height="4" rx=".8"/><rect x="4.2" y="5" width="2.6" height="6" rx=".8"/><rect x="8.4" y="2.5" width="2.6" height="8.5" rx=".8"/><rect x="12.6" y="0" width="2.6" height="11" rx=".8"/></svg>
+            <svg width="15" height="11" viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 4.2a9.2 9.2 0 0 1 13 0"/><path d="M4 6.8a5.6 5.6 0 0 1 8 0"/><circle cx="8" cy="9.8" r="1.1" fill="currentColor" stroke="none"/></svg>
+            <svg width="24" height="12" viewBox="0 0 25 12" fill="none"><rect x=".8" y=".8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-opacity=".45" stroke-width="1.4"/><rect x="2.6" y="2.6" width="16.5" height="6.8" rx="1.5" fill="currentColor"/><path d="M23.2 4.2v3.6" stroke="currentColor" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </span>
+        </div>
+        <main class="app-view" id="app-view" aria-live="off"></main>
+        <div id="nav-root"></div>
+        <div id="sheet-root"></div>
+        <div id="toast-root" aria-live="polite" aria-atomic="true"></div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
